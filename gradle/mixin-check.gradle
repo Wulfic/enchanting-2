@@ -1,0 +1,38 @@
+// Phase 14: `./gradlew :<node>:mixinCheck` checks every mixin this node registers against its own Minecraft jar's
+// bytecode (scripts/mixin_check.py: target classes, injector selectors, @At INVOKE/FIELD targets, @Shadow/@Accessor).
+// A porting aid for a new Minecraft version or loader: a target that moved can compile clean and only fail when the
+// game loads it (26.4's dispenser classes, Mth.clamp, the rocket's addDeltaMovement). GameTests stay the proof; this
+// answers in about a minute and names the line. Not part of verifyAll: GameTests already fail on such a mixin.
+//
+// Inputs: the source sets' Java dirs (Stonecutter's generated sources on a non-active node), their built mixin configs
+// (only the mixins those register load here), and the Minecraft/loader jars from the compile classpaths (javap's
+// -cp has no @argfile, and a node's full classpath outruns Windows' command-line limit).
+
+def checkedSets = ['main', 'client', 'gametest'].findAll { sourceSets.findByName(it) != null }
+def mixinSrcDirs = files(checkedSets.collect { sourceSets.getByName(it).java.srcDirs })
+def mixinConfigs = files(checkedSets.collect { set ->
+    sourceSets.getByName(set).output.resourcesDir
+}).asFileTree.matching { include '*mixins.json' }
+def gameJars = files(checkedSets.collect { configurations.getByName(sourceSets.getByName(it).compileClasspathConfigurationName) })
+    .filter { f -> f.name.endsWith('.jar') && f.name ==~ /(?i).*(minecraft|neoforge|forge).*/ }
+def python = providers.environmentVariable('PYTHON')
+    .orElse(System.getProperty('os.name').toLowerCase().contains('windows') ? 'python' : 'python3')
+def checker = rootProject.file('scripts/mixin_check.py')
+
+tasks.register('mixinCheck', Exec) {
+    group = 'verification'
+    description = 'Checks every registered mixin target against this node\'s Minecraft jar (scripts/mixin_check.py)'
+    dependsOn checkedSets.collect { sourceSets.getByName(it).classesTaskName }
+    inputs.files(mixinSrcDirs, mixinConfigs, gameJars, checker)
+    executable python.get()
+    argumentProviders.add({
+        def jars = gameJars.files
+        if (jars.isEmpty()) {
+            throw new GradleException('mixinCheck: no Minecraft or loader jar on the compile classpaths; nothing to check against')
+        }
+        ['-I', checker.absolutePath] +
+            mixinSrcDirs.files.findAll { it.isDirectory() }.collectMany { ['--src', it.absolutePath] } +
+            mixinConfigs.files.collectMany { ['--config', it.absolutePath] } +
+            jars.collectMany { ['--jar', it.absolutePath] }
+    } as CommandLineArgumentProvider)
+}

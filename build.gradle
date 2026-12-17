@@ -76,6 +76,19 @@ if (!sc.current.parsed.matches('>=26.1')) {
         vmArg '-Dfabric.client.gametest.disableNetworkSynchronizer=true'
     }
 }
+// Phase 14: `-PgraphicsBackend=opengl|vulkan` forces 26.x's renderer for the client GameTests (Minecraft's own
+// --graphicsBackend launch argument; the run rewrites options.txt, so the in-game setting can't be set ahead). The
+// default picks Vulkan first on 26.4 and OpenGL first on 26.3, which is how a driver problem in one shows up as a
+// version difference (gotchas.md 2026-12-17). Unset: the game's default, as players get it.
+if (sc.current.parsed.matches('>=26.1') && project.hasProperty('graphicsBackend')) {
+    def backend = project.graphicsBackend.toString().trim()
+    if (!(backend in ['opengl', 'vulkan'])) {
+        throw new GradleException("-PgraphicsBackend must be opengl or vulkan, not '${backend}'")
+    }
+    loom.runs.named('clientGameTest') {
+        programArgs '--graphicsBackend', backend
+    }
+}
 // build/gametest-report.xml + the check that fails a run with no test cases (Phase 12F; shared with the matrix).
 apply from: rootProject.file('gradle/gametest-report.gradle')
 

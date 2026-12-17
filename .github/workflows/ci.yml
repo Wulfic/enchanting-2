@@ -1,7 +1,8 @@
 # ---------------------------------------------------------------------------
 # CI: every push to main and every pull request.
 #
-#   build    ./gradlew verifyAll (Phase 12F, stonecutter.gradle): every version node's build (compile, JUnit, server
+#   build    ./gradlew verifyAll (Phase 12F, stonecutter.gradle; first, on the fabric job, scripts/mixin_check.py
+#            --self-test): every version node's build (compile, JUnit, server
 #            GameTests), every runtime-matrix node's static link check, and the server GameTests of each matrix version
 #            a jar claims without being built for. The same task as scripts/verify-all.sh, so CI and a local run can't
 #            drift. One job per loader (13F: -Ploaders=<loader>; the matrix nodes go with fabric). verifyReport writes
@@ -56,6 +57,11 @@ jobs:
       # Also validates the Gradle wrapper jar's checksum against Gradle's published list.
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
+
+      # Phase 14: the mixin checker (./gradlew :<node>:mixinCheck) on JDK classes, both polarities. Once per run.
+      - name: Mixin checker self-test
+        if: matrix.loader == 'fabric'
+        run: python3 -I scripts/mixin_check.py --self-test
 
       # fromEnv points the toolchains at the JDKs setup-java installed, instead of foojay downloading others.
       # --continue: every node runs even after one fails, so the report below shows all of them.

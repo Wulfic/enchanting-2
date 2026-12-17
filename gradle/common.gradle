@@ -391,3 +391,6 @@ tasks.named('test') {
     systemProperty 'enchanting2.loader', modLoader
     systemProperty 'enchanting2.minecraftVersion', project.minecraft_version.toString().trim()
 }
+
+// :<node>:mixinCheck, the mixin targets against this node's jar (Phase 14).
+apply from: rootProject.file('gradle/mixin-check.gradle')
