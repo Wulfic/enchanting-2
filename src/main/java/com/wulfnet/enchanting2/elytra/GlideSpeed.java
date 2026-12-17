@@ -30,8 +30,16 @@ public final class GlideSpeed {
 
 	/** A rocket's new velocity {@code boosted} for {@code flyer}, pulled toward 1.7 × k along the look instead of 1.7. */
 	public static Vec3 rocketBoost(LivingEntity flyer, Vec3 boosted) {
+		return boosted.add(rocketPull(flyer));
+	}
+
+	/**
+	 * What Speed adds to one rocket tick's push on {@code flyer}, along the look; zero without Speed. Additive, so it
+	 * fits both the new velocity ({@link #rocketBoost}) and the velocity change 26.4's rocket hands to
+	 * {@code addDeltaMovement}.
+	 */
+	public static Vec3 rocketPull(LivingEntity flyer) {
 		double factor = factor(flyer);
-		return factor == 1.0 ? boosted
-				: boosted.add(flyer.getLookAngle().scale(GlideMath.ROCKET_PULL * (factor - 1.0)));
+		return factor == 1.0 ? Vec3.ZERO : flyer.getLookAngle().scale(GlideMath.ROCKET_PULL * (factor - 1.0));
 	}
 }

@@ -244,7 +244,11 @@ public final class FormScreen extends Screen implements FormOptionList.Host {
 	}
 
 	@Override
-	//? if >=26.1 {
+	// 26.4 moved the mouse position and partial tick onto the extractor.
+	//? if >=26.4 {
+	/*public void extractRenderState(GuiGraphics graphics) {
+		super.extractRenderState(graphics);
+	*///?} else if >=26.1 {
 	/*public void extractRenderState(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
 		super.extractRenderState(graphics, mouseX, mouseY, partialTick);
 	*///?} else {

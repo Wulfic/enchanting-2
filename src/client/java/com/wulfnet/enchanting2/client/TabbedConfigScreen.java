@@ -6,6 +6,9 @@ import dev.isxander.yacl3.api.PlaceholderCategory;
 import dev.isxander.yacl3.api.YetAnotherConfigLib;
 import dev.isxander.yacl3.gui.YACLScreen;
 import dev.isxander.yacl3.gui.tab.ScrollableNavigationBar;
+//? if >=26.4 {
+/*import dev.isxander.yacl3.gui.tab.TabExt;
+*///?}
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.TabButton;
@@ -38,6 +41,18 @@ public final class TabbedConfigScreen extends YACLScreen {
 		if (currentTab == -1) {
 			currentTab = 0;
 		}
+		// YACL 3.9.12 (26.4) builds its bar from TabExt (its own tabs already are); before, from any Tab.
+		//? if >=26.4 {
+		/*List<TabExt> tabs = config.categories().stream().map(category -> {
+			if (category instanceof CustomTabProvider provider) {
+				return provider.createTab(this, tabArea);
+			}
+			if (category instanceof PlaceholderCategory placeholder) {
+				return (TabExt) new PlaceholderTab(placeholder, this);
+			}
+			return (TabExt) new CategoryTab(this, category, tabArea);
+		}).toList();
+		*///?} else {
 		List<Tab> tabs = config.categories().stream().map(category -> {
 			if (category instanceof CustomTabProvider provider) {
 				return provider.createTab(this, tabArea);
@@ -47,6 +62,7 @@ public final class TabbedConfigScreen extends YACLScreen {
 			}
 			return (Tab) new CategoryTab(this, category, tabArea);
 		}).toList();
+		//?}
 		tabNavigationBar = new RowsBar(width, tabManager, tabs, rows);
 		tabNavigationBar.selectTab(currentTab, false);
 		// 26.2's tab bar (now a MenuTabBar) is laid out for a screen width; RowsBar ignores it and uses its TabRows.
@@ -75,6 +91,9 @@ public final class TabbedConfigScreen extends YACLScreen {
 		private final int width;
 		private final TabRows rows;
 
+		//? if >=26.4 {
+		/*RowsBar(int width, TabManager tabManager, List<TabExt> tabs, TabRows rows) {
+		*///?} else
 		RowsBar(int width, TabManager tabManager, List<Tab> tabs, TabRows rows) {
 			super(width, tabManager, tabs);
 			this.width = width;
@@ -109,7 +128,10 @@ public final class TabbedConfigScreen extends YACLScreen {
 		@Override
 		// 26.1 renamed Renderable.render to extractRenderState; 26.2 made that final in AbstractWidget, which now calls
 		// extractWidgetRenderState (public in YACL's bar, so it stays public here).
-		//? if >=26.2 {
+		// 26.4 moved the mouse position and partial tick onto the extractor.
+		//? if >=26.4 {
+		/*public void extractWidgetRenderState(GuiGraphics graphics) {
+		*///?} else if >=26.2 {
 		/*public void extractWidgetRenderState(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
 		*///?} else if >=26.1 {
 		/*public void extractRenderState(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
@@ -121,7 +143,9 @@ public final class TabbedConfigScreen extends YACLScreen {
 				separator(graphics, width - TabRows.MARGIN, width, y);
 			}
 			for (TabButton button : buttons()) {
-				//? if >=26.1 {
+				//? if >=26.4 {
+				/*button.extractRenderState(graphics);
+				*///?} else if >=26.1 {
 				/*button.extractRenderState(graphics, mouseX, mouseY, partialTick);
 				*///?} else
 				button.render(graphics, mouseX, mouseY, partialTick);

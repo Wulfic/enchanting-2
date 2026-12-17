@@ -41,7 +41,9 @@ final class FormTabButton extends AbstractButton {
 	}
 
 	@Override
-	//? if >=26.1 {
+	//? if >=26.4 {
+	/*protected void extractContents(GuiGraphics graphics) {
+	*///?} else if >=26.1 {
 	/*protected void extractContents(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
 	*///?} else
 	protected void renderContents(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {

@@ -14,6 +14,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.zombie.Husk;
 import net.minecraft.world.item.Item;
@@ -80,15 +81,20 @@ public class BootsGameTest {
 	 * (one husk per column, so they don't push each other). 100 health, so 40 ticks of lava can't kill it.
 	 */
 	private static Husk husk(GameTestHelper helper, int x, double y, ItemStack boots) {
-		Husk husk = helper.spawn(EntityType.HUSK, new Vec3(x + 0.5, y, POOL.getZ() + 0.5));
+		return wearer(helper, EntityType.HUSK, x, y, boots);
+	}
+
+	/** A still mob of {@code type} wearing only {@code boots}, at column {@code x} of the pool. */
+	private static <T extends Mob> T wearer(GameTestHelper helper, EntityType<T> type, int x, double y, ItemStack boots) {
+		T mob = helper.spawn(type, new Vec3(x + 0.5, y, POOL.getZ() + 0.5));
 		for (EquipmentSlot slot : EquipmentSlot.values()) {
-			husk.setItemSlot(slot, ItemStack.EMPTY);
+			mob.setItemSlot(slot, ItemStack.EMPTY);
 		}
-		husk.setItemSlot(EquipmentSlot.FEET, boots);
-		((MobAccessor) husk).e2test$getGoalSelector().removeAllGoals(goal -> true);
-		husk.getAttribute(Attributes.MAX_HEALTH).setBaseValue(HEALTH);
-		husk.setHealth(HEALTH);
-		return husk;
+		mob.setItemSlot(EquipmentSlot.FEET, boots);
+		((MobAccessor) mob).e2test$getGoalSelector().removeAllGoals(goal -> true);
+		mob.getAttribute(Attributes.MAX_HEALTH).setBaseValue(HEALTH);
+		mob.setHealth(HEALTH);
+		return mob;
 	}
 
 	private static double surfaceY(GameTestHelper helper) {
@@ -184,15 +190,17 @@ public class BootsGameTest {
 
 	@GameTest
 	public void snowWalkerIsTheLeatherBootsCheckOnAnyBoots(GameTestHelper helper) {
-		Husk husk = husk(helper, WALKER, POOL.getY() + 1.0, new ItemStack(Items.IRON_BOOTS));
-		husk.setNoGravity(true);
-		check(helper, !PowderSnowBlock.canEntityWalkOnPowderSnow(husk), "plain iron boots walk on powder snow");
-		check(helper, husk.canFreeze(), "a husk in plain iron boots can't freeze");
-		husk.setItemSlot(EquipmentSlot.MAINHAND, enchanted(helper, Items.IRON_BOOTS, ModEnchantments.SNOW_WALKER));
-		check(helper, !PowderSnowBlock.canEntityWalkOnPowderSnow(husk), "Snow Walker boots held in a hand count");
-		husk.setItemSlot(EquipmentSlot.FEET, enchanted(helper, Items.IRON_BOOTS, ModEnchantments.SNOW_WALKER));
-		check(helper, PowderSnowBlock.canEntityWalkOnPowderSnow(husk), "Snow Walker boots sink in powder snow");
-		check(helper, !husk.canFreeze(), "Snow Walker boots still freeze");
+		// A pillager, not a husk: 26.4 made every undead mob immune to freezing (tag immune_to_freezing has
+		// #minecraft:undead), so a husk can't freeze with or without Snow Walker there.
+		Mob mob = wearer(helper, EntityType.PILLAGER, WALKER, POOL.getY() + 1.0, new ItemStack(Items.IRON_BOOTS));
+		mob.setNoGravity(true);
+		check(helper, !PowderSnowBlock.canEntityWalkOnPowderSnow(mob), "plain iron boots walk on powder snow");
+		check(helper, mob.canFreeze(), "a pillager in plain iron boots can't freeze");
+		mob.setItemSlot(EquipmentSlot.MAINHAND, enchanted(helper, Items.IRON_BOOTS, ModEnchantments.SNOW_WALKER));
+		check(helper, !PowderSnowBlock.canEntityWalkOnPowderSnow(mob), "Snow Walker boots held in a hand count");
+		mob.setItemSlot(EquipmentSlot.FEET, enchanted(helper, Items.IRON_BOOTS, ModEnchantments.SNOW_WALKER));
+		check(helper, PowderSnowBlock.canEntityWalkOnPowderSnow(mob), "Snow Walker boots sink in powder snow");
+		check(helper, !mob.canFreeze(), "Snow Walker boots still freeze");
 		helper.succeed();
 	}
 

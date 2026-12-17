@@ -10,6 +10,10 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.dispenser.BlockSource;
+//? if >=26.4 {
+/*import net.minecraft.core.dispenser.DispenseBehavior;
+import net.minecraft.core.dispenser.PlaceBlockDispenseBehavior;
+*///?} else
 import net.minecraft.core.dispenser.ShulkerBoxDispenseBehavior;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -104,8 +108,14 @@ public class PlacedBlocksGameTest {
 		BlockPos absolute = helper.absolutePos(dispenserPos);
 		DispenserBlockEntity dispenser = (DispenserBlockEntity) level.getBlockEntity(absolute);
 		helper.assertTrue(dispenser != null, Component.literal("no dispenser block entity"));
+		// 26.4 dispenses from data (dispense_behavior/shulker_box.json: place_block), through DispenseBehavior.dispense.
+		//? if >=26.4 {
+		/*DispenseBehavior.dispense(java.util.List.of(PlaceBlockDispenseBehavior.INSTANCE),
+				new BlockSource(level, absolute, level.getBlockState(absolute), dispenser), new ItemStack(Items.SHULKER_BOX));
+		*///?} else {
 		new ShulkerBoxDispenseBehavior().dispense(new BlockSource(level, absolute, level.getBlockState(absolute), dispenser),
 				new ItemStack(Items.SHULKER_BOX));
+		//?}
 		helper.assertBlockPresent(Blocks.SHULKER_BOX, dispenserPos.above());
 		assertOrigin(helper, Origin.PLACED, dispenserPos.above(), "dispensed shulker box");
 		helper.succeed();
@@ -216,6 +226,20 @@ public class PlacedBlocksGameTest {
 		helper.setBlock(new BlockPos(2, 1, 3), Blocks.LAVA.defaultBlockState().setValue(LiquidBlock.LEVEL, 2));
 		helper.assertBlockPresent(Blocks.COBBLESTONE, new BlockPos(2, 1, 3));
 		assertOrigin(helper, Origin.NATURAL, new BlockPos(2, 1, 3), "generated cobblestone (in no Fortune tag)");
+		helper.succeed();
+	}
+
+	/**
+	 * Water arriving beside lava: the lava's {@code neighborChanged} makes the obsidian, which NeoForge routes through its
+	 * FluidInteractionRegistry on every version (unmarked there until 2026-12-16; the test above only covers onPlace).
+	 */
+	@GameTest
+	public void generatorOutputIsMarkedWhenWaterArrivesBesideLava(GameTestHelper helper) {
+		floor(helper, 5);
+		helper.setBlock(new BlockPos(2, 1, 1), Blocks.LAVA);
+		helper.setBlock(new BlockPos(1, 1, 1), Blocks.WATER);
+		helper.assertBlockPresent(Blocks.OBSIDIAN, new BlockPos(2, 1, 1));
+		assertOrigin(helper, Origin.PLACED, new BlockPos(2, 1, 1), "obsidian from water beside lava (tagged in the test datapack)");
 		helper.succeed();
 	}
 

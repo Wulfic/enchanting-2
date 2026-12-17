@@ -20,6 +20,11 @@ public final class FabricClientHooks implements ClientHooks {
 
 	@Override
 	public void addHudLayerAfterHotbar(Identifier id, BiConsumer<GuiGraphics, DeltaTracker> renderer) {
+		// Fabric API 26.4's HudElement gets the extractor only; the delta tracker is on it.
+		//? if >=26.4 {
+		/*HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR, id,
+				graphics -> renderer.accept(graphics, graphics.deltaTracker()));
+		*///?} else
 		HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR, id, renderer::accept);
 	}
 }

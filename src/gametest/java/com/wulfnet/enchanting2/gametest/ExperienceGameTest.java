@@ -259,6 +259,10 @@ public class ExperienceGameTest {
 		saved.saveWithoutId(out);
 		ServerPlayer loaded = helper.makeMockServerPlayerInLevel();
 		loaded.load(TagValueInput.create(problems, level.registryAccess(), out.buildResult()));
+		// 26.4 renamed isEmpty to hasAnyProblems, negated (javap).
+		//? if >=26.4 {
+		/*helper.assertTrue(!problems.hasAnyProblems(), Component.literal("save/load problems: " + problems.getTreeReport()));
+		*///?} else
 		helper.assertTrue(problems.isEmpty(), Component.literal("save/load problems: " + problems.getTreeReport()));
 		helper.assertValueEqual(2_000_000_000, loaded.experienceLevel, Component.literal("level"));
 		helper.assertValueEqual(saved.experienceProgress, loaded.experienceProgress, Component.literal("progress"));

@@ -18,8 +18,8 @@ On Windows use `gradlew.bat` (or `./gradlew` from Git Bash).
 
 The build uses [Stonecutter](https://stonecutter.kikugie.dev/): one source tree, one Gradle subproject per Minecraft
 version under `versions/<version>/` (that version's `gradle.properties` and build output): `1.21.11`, `26.1.2`,
-`26.2` and `26.3`. A bare task name like `build` runs in every version; `:1.21.11:`, `:26.1.2:`, `:26.2:` or `:26.3:`
-picks one. Run, launch and client GameTest tasks always name the version, or every version's game would start at once.
+`26.2`, `26.3` and `26.4` (each also as a `-neoforge` and `-forge` node, except 1.21.11). A bare task name like
+`build` runs in every version; `:1.21.11:`, `:26.1.2:`, `:26.2:`, `:26.3:` or `:26.4:` picks one. Run, launch and client GameTest tasks always name the version, or every version's game would start at once.
 
 Data files (loot tables, enchantments) are written in 1.21.11's format, like the code. On 26.3 and later the build
 rewrites the copy it packs into 26.3's loot format (conditions and functions changed shape there).
@@ -31,7 +31,7 @@ resolves there; `:matrix-26.1:runGameTest` and `:matrix-26.1:runClientGameTest` 
 
 `./gradlew verifyAll` is the whole check: `build` in every version, `linkCheck` on every matrix version, and the
 server GameTests of each matrix version a jar claims without being built for (26.1 and 26.1.1). A matrix version a jar
-*is* built for (26.1.2, 26.2, 26.3) is a control and only gets the link check; its own version's `build` already ran
+*is* built for (26.1.2, 26.2, 26.3, 26.4) is a control and only gets the link check; its own version's `build` already ran
 the tests. `./gradlew verifyReport` prints one line per version from the result files; `scripts/verify-all.sh` runs
 both. A new `matrix/<version>/` must be added to `settings.gradle` too (`MatrixLayoutTest` fails until it is).
 

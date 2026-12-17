@@ -4,7 +4,6 @@ import com.wulfnet.enchanting2.effect.ModEffects;
 import com.wulfnet.enchanting2.effect.WornEffects;
 import com.wulfnet.enchanting2.experience.ExperienceCurve;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.Mth;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -30,7 +29,9 @@ abstract class ServerPlayerMixin {
 		if (!ExperienceCurve.exactProgressFits(needed)) {
 			return;
 		}
-		float progress = ExperienceCurve.storedProgress(Mth.clamp(points, 0, needed - 1), needed);
+		// Mth.clamp(points, 0, needed - 1), spelled out: 26.4 removed Mth.clamp.
+		int stored = points < 0 ? 0 : Math.min(points, needed - 1);
+		float progress = ExperienceCurve.storedProgress(stored, needed);
 		if (progress != self.experienceProgress) {
 			self.experienceProgress = progress;
 			lastSentExp = -1;

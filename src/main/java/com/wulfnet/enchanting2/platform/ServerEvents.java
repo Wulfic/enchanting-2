@@ -38,8 +38,9 @@ public interface ServerEvents {
 
 	/**
 	 * A fluid about to set {@code state} at {@code pos} (a cobblestone, stone, basalt or obsidian generator; lava's fire),
-	 * on a loader that places these outside vanilla's own calls: Forge, whose FluidInteractionRegistry replaces
-	 * {@code LiquidBlock.shouldSpreadLiquid}. Fabric and NeoForge never fire it; mixins on vanilla's calls cover them.
+	 * on a loader that places these outside vanilla's own calls: Forge and NeoForge, whose FluidInteractionRegistry
+	 * replaces {@code LiquidBlock.shouldSpreadLiquid} (NeoForge: in {@code neighborChanged}, and in {@code onPlace} too
+	 * since 26.4). Fabric never fires it; mixins on vanilla's calls cover it.
 	 */
 	void onFluidPlacesBlock(FluidPlacement listener);
 

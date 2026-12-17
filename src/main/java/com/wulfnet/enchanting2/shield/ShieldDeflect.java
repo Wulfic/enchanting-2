@@ -91,6 +91,10 @@ public final class ShieldDeflect {
 		Vec3 view = blocker.calculateViewVector(0.0F, blocker.getYHeadRot());
 		Vec3 toward = projectile.position().subtract(blocker.position());
 		double angle = Math.acos(new Vec3(toward.x, 0.0, toward.z).normalize().dot(view));
+		// 26.4 returns Optional<Float>: empty where the reductions sum to 0 or less, the same test as "> 0" before (javap).
+		//? if >=26.4 {
+		/*return blocking.resolveBlockedDamage(source, 1.0F, angle).isPresent();
+		*///?} else
 		return blocking.resolveBlockedDamage(source, 1.0F, angle) > 0.0F;
 	}
 

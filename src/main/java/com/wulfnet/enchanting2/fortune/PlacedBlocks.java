@@ -33,7 +33,8 @@ public final class PlacedBlocks {
 	/** Loads the class, which registers both attachment types, during mod init (before any world loads). */
 	public static void register() {
 		Enchanting2.LOGGER.debug("Placed-block attachments: {}, {}", CHUNK.id(), FALLING.id());
-		// Forge places generator output itself (ServerEvents.onFluidPlacesBlock); elsewhere LiquidBlockMixin calls this.
+		// Forge and NeoForge place generator output themselves (ServerEvents.onFluidPlacesBlock); on Fabric, and where
+		// vanilla's call still runs, LiquidBlockMixin calls this.
 		Services.EVENTS.onFluidPlacesBlock(PlacedBlocks::markIfGenerated);
 	}
 

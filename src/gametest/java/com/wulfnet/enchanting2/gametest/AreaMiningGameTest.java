@@ -44,6 +44,10 @@ public class AreaMiningGameTest {
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
 		player.setGameMode(GameType.SURVIVAL);
 		player.snapTo(helper.absoluteVec(at), yaw, pitch);
+		// The look AreaMining falls back to (Direction.orderedByNearest) reads the head's yaw, which snapTo leaves alone.
+		// 26.3's mock player kept a head yaw of 0 (south: the same axis as north, so the wall test passed by luck);
+		// 26.4's doesn't.
+		player.setYHeadRot(yaw);
 		player.setItemInHand(InteractionHand.MAIN_HAND, tool);
 		return player;
 	}

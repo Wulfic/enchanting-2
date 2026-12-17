@@ -24,9 +24,16 @@ abstract class GrindstoneInputSlotMixin extends Slot implements GrindstoneSlotOw
 	@Unique
 	private @Nullable GrindstoneMenu enchanting2$menu;
 
+	// Never called (a mixin's constructor only has to compile); 26.4's Slot takes the slot's Section too.
+	//? if >=26.4 {
+	/*private GrindstoneInputSlotMixin(Container container, int slot, int x, int y, Slot.Section section) {
+		super(container, slot, x, y, section);
+	}
+	*///?} else {
 	private GrindstoneInputSlotMixin(Container container, int slot, int x, int y) {
 		super(container, slot, x, y);
 	}
+	//?}
 
 	@Override
 	public void enchanting2$setMenu(GrindstoneMenu menu) {

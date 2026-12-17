@@ -100,8 +100,10 @@ abstract class GrindstoneScreenMixin extends AbstractContainerScreen<GrindstoneM
 
 	/** Absolute coordinates, before slots and labels: under any tooltip. */
 	@Inject(method = "renderBg", at = @At("TAIL"))
-	// 26.1's extractBackground takes the partial tick last.
-	//? if >=26.1 {
+	// 26.1's extractBackground takes the partial tick last; 26.4's takes the extractor only (the mouse is on it).
+	//? if >=26.4 {
+	/*private void enchanting2$drawList(GuiGraphics graphics,
+	*///?} else if >=26.1 {
 	/*private void enchanting2$drawList(GuiGraphics graphics, int mouseX, int mouseY, float partialTick,
 	*///?} else
 	private void enchanting2$drawList(GuiGraphics graphics, float partialTick, int mouseX, int mouseY,
@@ -119,13 +121,22 @@ abstract class GrindstoneScreenMixin extends AbstractContainerScreen<GrindstoneM
 		List<Item> items = GrindstonePanelView.panel(enchanting2$status(), enchanting2$options(options),
 				options.flatMap(GrindstoneOptionsPayload::choice), enchanting2$levelsCharged(options),
 				enchanting2$playerLevel(), enchanting2$maximumOperationCost());
+		//? if >=26.4 {
+		/*int mouseX = graphics.mouseX();
+		int mouseY = graphics.mouseY();
+		*///?}
 		list.draw(graphics, items, this::enchanting2$text, leftPos, topPos, mouseX, mouseY);
 	}
 
 	/** {@code GrindstoneScreen} doesn't declare it; the price goes where the anvil's cost label is. */
 	@Override
+	//? if >=26.4 {
+	/*protected void extractLabels(GuiGraphics graphics) {
+		super.extractLabels(graphics);
+	*///?} else {
 	protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
 		super.renderLabels(graphics, mouseX, mouseY);
+	//?}
 		enchanting2$labelText = null;
 		if (enchanting2$list == null) {
 			return;
@@ -159,8 +170,13 @@ abstract class GrindstoneScreenMixin extends AbstractContainerScreen<GrindstoneM
 				list.hit(event.x(), event.y()).ifPresent(item -> {
 					GrindstoneOptionsState.sendChoice(menu.containerId, item.selected() ? Optional.empty()
 							: item.choice());
+					// 26.4's one-argument forUI is pitch 1 at UI volume, as forUI(sound, 1.0F) was (javap).
+					//? if >=26.4 {
+					/*Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK));
+					*///?} else {
 					Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK,
 							1.0F));
+					//?}
 				});
 			}
 		}

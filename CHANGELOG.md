@@ -5,6 +5,17 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- **Minecraft 26.4** on Fabric, NeoForge and Forge (`+26.4-fabric`, `+26.4-neoforge`, `+26.4-forge`), with every
+  feature the other versions have. The 26.4 Fabric jar needs Fabric Loader 0.20.1 or newer (Fabric API for 26.4 asks for
+  0.20). Quilt isn't claimed on 26.4. The NeoForge jar is built on NeoForge's 26.4 beta (26.4.0.34-beta), the only
+  NeoForge there is for 26.4 so far.
+
+### Fixed
+- **NeoForge:** obsidian, cobblestone, stone and basalt made where water meets lava now count as placed when a
+  datapack puts them in a Fortune tag, as on Fabric and Forge. On NeoForge, output made when water flowed up beside
+  lava used to count as natural, so Fortune multiplied it. None of these blocks is in a Fortune tag by default.
+
 ## [1.2.0] - 2026-10-21
 
 ### Added

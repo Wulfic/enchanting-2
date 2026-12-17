@@ -17,12 +17,15 @@ shipped fabric   1.21.11 0.19.5          1.21.11          0.141.6+1.21.11 boot
 shipped fabric   26.1.2  0.19.5          26.1.2           0.155.3+26.1.2  boot
 shipped fabric   26.2    0.19.5          26.2             0.161.0+26.2    boot
 shipped fabric   26.3    0.19.5          26.3             0.163.0+26.3    boot
+shipped fabric   26.4    0.20.1          26.4             0.169.4+26.4    boot
 shipped neoforge 26.1.2  26.1.2.122      26.1.2-neoforge  -               boot
 shipped neoforge 26.2    26.2.0.93       26.2-neoforge    -               boot
 shipped neoforge 26.3    26.3.0.95       26.3-neoforge    -               boot
+shipped neoforge 26.4    26.4.0.34-beta  26.4-neoforge    -               boot
 shipped forge    26.1.2  64.1.5          26.1.2-forge     -               boot
 shipped forge    26.2    65.1.5          26.2-forge       -               boot
 shipped forge    26.3    66.0.13         26.3-forge       -               boot
+shipped forge    26.4    67.0.6          26.4-forge       -               boot
 full    fabric   26.1    0.19.5          26.1.2           0.155.3+26.1.2  boot
 full    fabric   26.1.1  0.19.5          26.1.2           0.155.3+26.1.2  boot
 full    forge    26.1    62.0.9          26.1.2-forge     -               boot

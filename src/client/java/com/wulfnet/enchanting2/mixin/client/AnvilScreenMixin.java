@@ -94,6 +94,10 @@ abstract class AnvilScreenMixin extends ItemCombinerScreen<AnvilMenu> implements
 	}
 
 	@Inject(method = "renderLabels", at = @At("TAIL"))
+	// 26.4's extractLabels takes the extractor only.
+	//? if >=26.4 {
+	/*private void enchanting2$drawLabel(GuiGraphics graphics, CallbackInfo ci) {
+	*///?} else
 	private void enchanting2$drawLabel(GuiGraphics graphics, int mouseX, int mouseY, CallbackInfo ci) {
 		enchanting2$labelText = null;
 		if (!enchanting2$wide) {
@@ -114,8 +118,10 @@ abstract class AnvilScreenMixin extends ItemCombinerScreen<AnvilMenu> implements
 
 	/** Absolute coordinates, before slots and labels: under any tooltip. */
 	@Inject(method = "renderBg", at = @At("TAIL"))
-	// 26.1's extractBackground takes the partial tick last.
-	//? if >=26.1 {
+	// 26.1's extractBackground takes the partial tick last; 26.4's takes the extractor only.
+	//? if >=26.4 {
+	/*private void enchanting2$drawBox(GuiGraphics graphics,
+	*///?} else if >=26.1 {
 	/*private void enchanting2$drawBox(GuiGraphics graphics, int mouseX, int mouseY, float partialTick,
 	*///?} else
 	private void enchanting2$drawBox(GuiGraphics graphics, float partialTick, int mouseX, int mouseY,

@@ -104,12 +104,23 @@ abstract class PlayerMixin implements AirJumpState {
 		}
 	}
 
-	/** Vanilla clamps {@code totalExperience + amount} after an int add, so MAX + n has already wrapped to 0. */
+	/**
+	 * Vanilla clamps {@code totalExperience + amount} after an int add, so MAX + n has already wrapped to 0. 26.4 widens
+	 * that (already wrapped) sum to a long for {@code Math.clamp(long, int, int)}, its only clamp there (javap 26.4).
+	 */
+	//? if >=26.4 {
+	/*@ModifyArg(method = "giveExperiencePoints",
+			at = @At(value = "INVOKE", target = "Ljava/lang/Math;clamp(JII)I"), index = 0)
+	private long enchanting2$saturateTotal(long wrapped, @Local(argsOnly = true) int amount) {
+		return saturatedAdd(totalExperience, amount);
+	}
+	*///?} else {
 	@ModifyArg(method = "giveExperiencePoints",
 			at = @At(value = "INVOKE", target = "Lnet/minecraft/util/Mth;clamp(III)I"), index = 0)
 	private int enchanting2$saturateTotal(int wrapped, @Local(argsOnly = true) int amount) {
 		return saturatedAdd(totalExperience, amount);
 	}
+	//?}
 
 	/** Vanilla {@code increaseScore} is a plain int add. Only a sum outside the int range changes. */
 	@Inject(method = "increaseScore", at = @At("HEAD"), cancellable = true)

@@ -77,10 +77,29 @@ stonecutter {
         // 26.3 split the hurt cooldown (i-frames) out of Entity.invulnerableTime into LivingEntity.damageCooldownTime;
         // invulnerableTime is now full temporary invulnerability. Every site clears the cooldown on a living entity.
         replace '.invulnerableTime = 0;', '.damageCooldownTime = 0;'
-        // The render pipeline class moved with 26.3's renderer into com.mojang.renderpearl (RenderPipelines stays).
+    }
+    // The render pipeline class moved with 26.3's renderer into com.mojang.renderpearl (RenderPipelines stays). 26.4 moved
+    // it back and blits take a GuiPipeline instead (below), so this rule stops at 26.4 rather than chaining into that one.
+    replacements.string(sc.current.parsed.matches('>=26.3') && !sc.current.parsed.matches('>=26.4')) {
         replace 'import com.mojang.blaze3d.pipeline.RenderPipeline;', 'import com.mojang.renderpearl.api.pipeline.RenderPipeline;'
         // ...and inside the blit / blitSprite descriptors of the window mixins' @At targets (javac can't see those).
         replace 'Lcom/mojang/blaze3d/pipeline/RenderPipeline;', 'Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;'
+    }
+    // 26.4's GUI (Phase 14, javap 26.4): blit, blitSprite and fill take a GuiPipeline, not a RenderPipeline (GUI_TEXTURED
+    // is GuiPipeline.TEXTURED, the same pipeline); RenderPipelines moved into ...renderer.pipeline; isHoveredOrFocused is
+    // isHighlighted (hovered with the mouse, focused with the keyboard, which vanilla's own buttons now draw by). Each
+    // spelling maps to one target, so Stonecutter can turn every rule back.
+    replacements.string(sc.current.parsed.matches('>=26.4')) {
+        replace 'import com.mojang.blaze3d.pipeline.RenderPipeline;', 'import net.minecraft.client.gui.GuiPipeline;'
+        replace 'Lcom/mojang/blaze3d/pipeline/RenderPipeline;', 'Lnet/minecraft/client/gui/GuiPipeline;'
+        replace 'import net.minecraft.client.renderer.RenderPipelines;', 'import net.minecraft.client.renderer.pipeline.RenderPipelines;'
+        replace 'RenderPipelines.GUI_TEXTURED', 'net.minecraft.client.gui.GuiPipeline.TEXTURED'
+        replace 'isHoveredOrFocused()', 'isHighlighted()'
+    }
+    // The type where a handler or helper passes the pipeline on. Not after "/" or "." (the descriptor and import above) and
+    // not before "." (GuiPipeline.TEXTURED), so the reverse can't hit what the string rules wrote.
+    replacements.regex(sc.current.parsed.matches('>=26.4')) {
+        replace '(?<![/.\\w])RenderPipeline\\b(?!\\.)', 'GuiPipeline', '(?<![/.\\w])GuiPipeline\\b(?!\\.)', 'RenderPipeline'
     }
     replacements.regex(sc.current.parsed.matches('>=26.3')) {
         replace '\\bEnderMan\\b', 'Enderman', '\\bEnderman\\b', 'EnderMan'
@@ -212,6 +231,9 @@ def resourceValues = [
     pack_max_format     : packFormats.max().toString(),
     band                : sc.current.parsed.matches('>=26.1') ? 'B' : 'A',
     minecraft_dependency: project.minecraft_dependency.toString().trim(),
+    // fabric.mod.json "fabricloader": the Loader the node builds against (root pin, or the node's own where its Fabric API
+    // needs a newer one: Fabric API 26.4 requires >=0.20.0, Phase 14). ModIdentityTest pins the two together.
+    loader_version      : project.loader_version.toString().trim(),
     java_version        : javaLevel.toString(),
     // The mixin configs' compatibilityLevel. Forge's Mixin 0.8.7 knows no JAVA_25 and refuses the config; JAVA_21 still
     // applies our Java 25 classes there (gotchas.md 2026-10-20 "Forge's Mixin 0.8.7").

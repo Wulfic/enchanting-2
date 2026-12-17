@@ -81,6 +81,22 @@ class ModIdentityTest {
 	}
 
 	/**
+	 * Phase 14: the jar asks for the Loader its node builds against, the node's own {@code loader_version} where it
+	 * overrides the root's (26.4: Fabric API needs Loader 0.20), so an old Loader is refused by name, not by a crash.
+	 */
+	@Test
+	void fabricLoaderDependencyIsTheNodesLoader() throws Exception {
+		onlyOn("fabric");
+		String node = System.getProperty("enchanting2.node");
+		assertNotNull(node, "build.gradle passes enchanting2.node to the test task");
+		String pin = Bands.properties(Path.of("versions", node, "gradle.properties")).getProperty("loader_version");
+		if (pin == null) {
+			pin = gradleProperty("loader_version");
+		}
+		assertEquals(">=" + pin.trim(), modJson().getAsJsonObject("depends").get("fabricloader").getAsString());
+	}
+
+	/**
 	 * Phase 13F: docs, release-collect and CI read a node's loader off its name ({@link Bands#loader}); that must be the
 	 * loader its build script really builds for, or a NeoForge jar would be listed (and released) as a Fabric one.
 	 */

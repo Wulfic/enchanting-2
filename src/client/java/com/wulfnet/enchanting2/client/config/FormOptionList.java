@@ -90,12 +90,20 @@ final class FormOptionList extends ContainerObjectSelectionList<FormOptionList.R
 				float partialTick);
 
 		@Override
+		// 26.4 moved the mouse position and partial tick onto the extractor; draw() still takes them.
+		//? if >=26.4 {
+		/*public void extractContent(GuiGraphics graphics, boolean hovered) {
+			draw(graphics, getContentX(), getContentY(), getContentWidth(), hovered, graphics.mouseX(), graphics.mouseY(),
+					graphics.partialTicks());
+		}
+		*///?} else {
 		//? if >=26.1 {
 		/*public void extractContent(GuiGraphics graphics, int mouseX, int mouseY, boolean hovered, float partialTick) {
 		*///?} else
 		public void renderContent(GuiGraphics graphics, int mouseX, int mouseY, boolean hovered, float partialTick) {
 			draw(graphics, getContentX(), getContentY(), getContentWidth(), hovered, mouseX, mouseY, partialTick);
 		}
+		//?}
 
 		@Override
 		public List<? extends GuiEventListener> children() {

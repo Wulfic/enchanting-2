@@ -134,6 +134,10 @@ public final class ClientBootCheck {
 				// openFresh loads the data packs first, then shows the screen.
 				if (client.screen instanceof CreateWorldScreen screen) {
 					requireStableRegistries(screen.getUiState().getSettings().worldgenRegistries().compositeAccess());
+					// 26.4's KeyEvent also says whether the press is a key repeat: one press, so not.
+					//? if >=26.4 {
+					/*createButton(screen).onPress(new KeyEvent(InputConstants.KEY_RETURN, 0, 0, false));
+					*///?} else
 					createButton(screen).onPress(new KeyEvent(InputConstants.KEY_RETURN, 0, 0));
 					LOG.info(PREFIX + "pressed Create New World");
 					next(Stage.JOINING);

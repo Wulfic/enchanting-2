@@ -41,6 +41,11 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.EnchantmentScreen;
+//? if >=26.4 {
+/*import net.minecraft.client.gui.components.inventory.EnchantmentOptionButton;
+import org.spongepowered.asm.mixin.Final;
+import org.spongepowered.asm.mixin.Shadow;
+*///?}
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
@@ -100,6 +105,12 @@ abstract class EnchantmentScreenMixin extends AbstractContainerScreen<Enchantmen
 	private String enchanting2$sortedLanguage = "";
 	@Unique
 	private List<TableRow> enchanting2$sortedRows = List.of();
+	/** 26.4: vanilla's three offers are buttons, not rows drawn into the background. */
+	//? if >=26.4 {
+	/*@Shadow
+	@Final
+	private EnchantmentOptionButton[] enchantmentOptions;
+	*///?}
 
 	private EnchantmentScreenMixin() {
 		super(null, null, null);
@@ -129,6 +140,13 @@ abstract class EnchantmentScreenMixin extends AbstractContainerScreen<Enchantmen
 				+ "window.enchant"), button -> enchanting2$enchant()).bounds(leftPos + TableWindow.BUTTON_X,
 						topPos + TableWindow.BUTTON_Y, TableWindow.BUTTON_WIDTH, TableWindow.BUTTON_HEIGHT).build());
 		enchanting2$button.active = false;
+		// 26.4: hidden, vanilla's offer buttons neither draw nor take clicks (AbstractWidget.isActive is visible and
+		// active), and its tick only ever sets their active flag. Before 26.4 they're sprites: enchanting2$vanillaOffers.
+		//? if >=26.4 {
+		/*for (EnchantmentOptionButton option : enchantmentOptions) {
+			option.setVisible(false);
+		}
+		*///?}
 	}
 
 	/**
@@ -153,13 +171,15 @@ abstract class EnchantmentScreenMixin extends AbstractContainerScreen<Enchantmen
 				TableWindow.VANILLA_HEIGHT - split, TableWindow.VANILLA_HEIGHT - split, textureWidth, textureHeight);
 	}
 
-	/** Vanilla's three offer rows and their level icons; the list takes their place. */
+	/** Vanilla's three offer rows and their level icons; the list takes their place. 26.4: see enchanting2$init. */
+	//? if <26.4 {
 	@WrapWithCondition(method = "renderBg", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphics;"
 			+ "blitSprite(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIII)V"))
 	private boolean enchanting2$vanillaOffers(GuiGraphics graphics, RenderPipeline pipeline, Identifier sprite, int x,
 			int y, int w, int h) {
 		return enchanting2$list == null;
 	}
+	//?}
 
 	/** The book opens when there's something to pick, as vanilla's opens when it has offers. */
 	@ModifyVariable(method = "tickBook", at = @At("LOAD"), ordinal = 0)
@@ -172,8 +192,10 @@ abstract class EnchantmentScreenMixin extends AbstractContainerScreen<Enchantmen
 
 	/** Absolute coordinates, before slots and labels: under any tooltip. */
 	@Inject(method = "renderBg", at = @At("TAIL"))
-	// 26.1's extractBackground takes the partial tick last.
-	//? if >=26.1 {
+	// 26.1's extractBackground takes the partial tick last; 26.4's takes the extractor only (the mouse is on it).
+	//? if >=26.4 {
+	/*private void enchanting2$drawTable(GuiGraphics graphics,
+	*///?} else if >=26.1 {
 	/*private void enchanting2$drawTable(GuiGraphics graphics, int mouseX, int mouseY, float partialTick,
 	*///?} else
 	private void enchanting2$drawTable(GuiGraphics graphics, float partialTick, int mouseX, int mouseY,
@@ -201,6 +223,10 @@ abstract class EnchantmentScreenMixin extends AbstractContainerScreen<Enchantmen
 		int playerLevel = enchanting2$playerLevel();
 		int lapis = menu.getGoldCount();
 
+		//? if >=26.4 {
+		/*int mouseX = graphics.mouseX();
+		int mouseY = graphics.mouseY();
+		*///?}
 		list.draw(graphics, TablePanelView.entries(rows, cost), msg -> enchanting2$text(msg, target), leftPos, topPos,
 				mouseX, mouseY);
 		List<Row> breakdown = TablePanelView.footer(status, rows, preview.flatMap(TablePreviewPayload::invalid), cost,
@@ -296,12 +322,28 @@ abstract class EnchantmentScreenMixin extends AbstractContainerScreen<Enchantmen
 	}
 
 	/** The list takes every click inside its box: entries pick and step, the scroll bar scrolls. */
+	// 26.4's EnchantmentScreen doesn't declare mouseClicked (its offers are buttons), so the mixin adds the override.
+	//? if >=26.4 {
+	/*@Override
+	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+		return enchanting2$listClicked(event) || super.mouseClicked(event, doubleClick);
+	}
+	*///?} else {
 	@Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
 	private void enchanting2$mouseClicked(MouseButtonEvent event, boolean doubleClick,
 			CallbackInfoReturnable<Boolean> cir) {
+		if (enchanting2$listClicked(event)) {
+			cir.setReturnValue(true);
+		}
+	}
+	//?}
+
+	/** True when the click was inside the list, which then took it. */
+	@Unique
+	private boolean enchanting2$listClicked(MouseButtonEvent event) {
 		TableList list = enchanting2$list;
 		if (list == null || !list.contains(event.x(), event.y())) {
-			return;
+			return false;
 		}
 		if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) {
 			if (list.overScrollBar(event.x(), event.y())) {
@@ -310,7 +352,7 @@ abstract class EnchantmentScreenMixin extends AbstractContainerScreen<Enchantmen
 				list.hit(event.x(), event.y()).ifPresent(this::enchanting2$click);
 			}
 		}
-		cir.setReturnValue(true);
+		return true;
 	}
 
 	@Unique
@@ -326,8 +368,13 @@ abstract class EnchantmentScreenMixin extends AbstractContainerScreen<Enchantmen
 		TableSelection next = TablePanelView.click(preview.get().selection(), row.get(), hit.zone());
 		if (!next.equals(preview.get().selection())) {
 			TablePreviewState.sendSelect(menu.containerId, next);
+			// 26.4's one-argument forUI is pitch 1 at UI volume, as forUI(sound, 1.0F) was (javap).
+			//? if >=26.4 {
+			/*Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK));
+			*///?} else {
 			Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK,
 					1.0F));
+			//?}
 		}
 	}
 

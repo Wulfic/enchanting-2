@@ -135,6 +135,10 @@ public final class EnchantmentDescriptions {
 		List<Component> out = new ArrayList<>(parts.size());
 		for (int i = 0; i < parts.size(); i++) {
 			MutableComponent line = Component.literal(i == 0 ? "" : " ");
+			// 26.4 renamed this visit to visitUnbounded (same arguments; its new visit stops at a length bound).
+			//? if >=26.4 {
+			/*parts.get(i).visitUnbounded((style, text) -> {
+			*///?} else
 			parts.get(i).visit((style, text) -> {
 				line.append(Component.literal(text).withStyle(style));
 				return Optional.empty();

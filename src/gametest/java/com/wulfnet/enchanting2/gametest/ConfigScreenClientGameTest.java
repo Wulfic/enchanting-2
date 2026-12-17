@@ -138,9 +138,16 @@ public class ConfigScreenClientGameTest implements FabricClientGameTest {
 		context.waitTick();
 		context.runOnClient(client -> {
 			TabbedConfigScreen screen = (TabbedConfigScreen) client.screen;
+			// 26.4's vanilla Tab has no title; YACL's TabExt (every tab of this screen) has it.
+			//? if >=26.4 {
+			/*check(screen.tabManager.getCurrentTab() == screen.tabButtons().getLast().tab(),
+					"clicking the second row's last tab opened it: "
+							+ ((dev.isxander.yacl3.gui.tab.TabExt) screen.tabManager.getCurrentTab()).getTabTitle().getString());
+			*///?} else {
 			check(screen.tabManager.getCurrentTab() == screen.tabButtons().getLast().tab(),
 					"clicking the second row's last tab opened it: " + screen.tabManager.getCurrentTab().getTabTitle()
 							.getString());
+			//?}
 		});
 		context.takeScreenshot("config-screen-tab-rows");
 		context.runOnClient(client -> {

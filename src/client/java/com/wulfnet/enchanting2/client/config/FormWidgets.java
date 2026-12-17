@@ -32,7 +32,10 @@ public final class FormWidgets {
 	}
 
 	static void draw(AbstractWidget widget, GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-		//? if >=26.1 {
+		// 26.4: the widget reads the mouse and tick from the extractor itself.
+		//? if >=26.4 {
+		/*widget.extractRenderState(graphics);
+		*///?} else if >=26.1 {
 		/*widget.extractRenderState(graphics, mouseX, mouseY, partialTick);
 		*///?} else
 		widget.render(graphics, mouseX, mouseY, partialTick);

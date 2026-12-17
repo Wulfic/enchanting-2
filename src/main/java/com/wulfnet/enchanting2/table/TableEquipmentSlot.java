@@ -28,6 +28,10 @@ public final class TableEquipmentSlot extends Slot {
 	private final EquipmentSlot slot;
 
 	public TableEquipmentSlot(Inventory inventory, EquipmentSlot slot, int x, int y) {
+		// 26.4 sorts slots into sections; vanilla's ArmorSlot and InventoryMenu's offhand slot are EQUIPMENT (javap 26.4).
+		//? if >=26.4 {
+		/*super(inventory, containerIndex(slot), x, y, Slot.Section.EQUIPMENT);
+		*///?} else
 		super(inventory, containerIndex(slot), x, y);
 		this.owner = inventory.player;
 		this.slot = slot;
