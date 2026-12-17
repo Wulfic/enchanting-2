@@ -1881,3 +1881,26 @@ goes into 1.2.1.
 "creates and joins a world"; the manual checks look at feel and layout, which a patch release fixes.
 **Rejected:** holding the tag until the owner has played each loader.
 **Affects:** TODO.md 13G, release v1.2.0
+
+## 2026-12-16 — Phase 14: Minecraft 26.4 is band B4; pins; no Quilt claim
+**Context:** owner asked for 26.4 on every loader but Quilt, "major versions where possible, beta pins where not".
+**Choice:** 26.4 is its own band (B4: nodes `26.4`, `26.4-neoforge`, `26.4-forge`, matrix control `matrix/26.4`), the
+2026-10-15 "one band per 26.x line" rule. Pins: Fabric API 0.169.4+26.4, YACL 3.9.12+26.4 (releases); Mod Menu
+22.0.0-rc.1 and NeoForge 26.4.0.34-beta (betas: nothing stable exists for 26.4 yet); Forge 67.0.6 (26.4-latest, no
+recommended yet). Fabric Loader 0.20.1 **on the 26.4 nodes only**: Fabric API 26.4 requires >=0.20.0, and the older
+bands' jars keep claiming 0.19.5. fabric.mod.json's `fabricloader` range now expands from each node's `loader_version`.
+No Quilt row for 26.4: a boot-matrix row is the claim (2026-10-21), and the owner excluded Quilt.
+**Why:** a band is a Minecraft line (26.3 needed 23 adapters over 26.2). Loader bump on every node would change the
+published requirement of four frozen-in-behaviour jars for no gain.
+**Rejected:** widening B3's jar to 26.4 through the matrix (a line change, not a hotfix); bumping Loom/MDG up front
+(kept unless 26.4 refuses them; see TODO.md Phase 14 for the outcome).
+**Affects:** settings.gradle, versions/26.4*/, matrix/26.4/, scripts/boot-matrix.txt, fabric.mod.json, README, wiki
+
+## 2026-12-16 — Phase 14 owner ruling: release v1.3.0 with B4
+**Context:** asked before run 2 whether 26.4 ships once green (26.4 jars sit on NeoForge 26.4.0.34-beta and, on
+Fabric, the optional Mod Menu 22.0.0-rc.1).
+**Choice:** owner: "Release v1.3.0" once every gate (verifyAll, client GameTests, client boot, dev-server smoke,
+boot-all, release dry run) is green and recorded in TODO.md. Tag push authorized on that condition, as in 13G.
+**Why:** owner's call; beta pins are acceptable (Phase 14 brief: "beta pins where not").
+**Rejected:** commit-and-push without a tag (recommended, declined).
+**Affects:** gradle.properties mod_version, CHANGELOG, README/wiki, release.yml run

@@ -4,8 +4,16 @@
 > cheap to read at the start of every session. History belongs in `decisions.md` and
 > `gotchas.md`; this file only answers "where am I right now?".
 
-**Last updated:** 2026-10-21
+**Last updated:** 2026-12-17
 **Branch:** `main` only (owner 2026-10-21: as few branches as possible). `port/loaders` was fast-forwarded into main and deleted; commit straight to main and push. CI on every push (`ci.yml`: verifyAll + gitleaks + client GameTests headless per Fabric node); a release is a pushed `v<mod_version>` tag (`release.yml`); `wiki/` syncs to the GitHub wiki (`wiki.yml`). Agent skills/AGENTS.md come from `Wulfic/Minecraft-Template` (decisions.md "One branch (main)").
+
+## Now: Phase 14 (Minecraft 26.4, band B4), releasing v1.3.0
+Owner 2026-12-16: 26.4 on Fabric, NeoForge, Forge (no Quilt); release v1.3.0 once every gate is green and recorded
+(decisions.md "Phase 14 owner ruling"). Done: run 1 (code) and run 2 (tests): verifyAll 470 JUnit + 342/342 GameTests
+on all 13 nodes; smoke ×3 on 26.4; client GameTests ×5 Fabric (26.4 locally on `-PgraphicsBackend=opengl`, gotchas
+2026-12-17); client boot ×8 NeoForge/Forge; release dry run 13 jars. Committed 7a75155 (feat) + 31f3904 (mixin
+checker). Next: boot-all on the 1.3.0 jars → `chore(release): 1.3.0` → push → CI green → tag `v1.3.0` → release.yml.
+New tools: `:<node>:mixinCheck` (scripts/mixin_check.py), `-PgraphicsBackend=opengl|vulkan` for client GameTests.
 
 ## Where we are
 Phases 1–9, 10a, 10b, 10e, 10f, 10g, 10h, 10i, 10j, 10k, 10cA, 10cB, 10cC (CA, CB, CC), 10cD (DA, DB), 10cE (EA, EB, EC), 10cF (FA, FB) and 10cG (GA, GB, GC) done: Phase 10c complete (TODO.md has each stage's notes; owner `runClient` checks still open, listed below).

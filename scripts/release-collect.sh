@@ -55,6 +55,7 @@ shipped_version() {
 files=()
 table="| File | Loader | Minecraft | Java |"$'\n'"|---|---|---|---|"
 loaders=()
+fabric_loaders=()
 for props in "${nodes[@]}"; do
 	node=$(dirname "$props")
 	jars=()
@@ -91,6 +92,11 @@ for props in "${nodes[@]}"; do
 	fi
 	files+=("$jar" "$sources")
 	loaders+=("$loader")
+	if [[ "$loader" == fabric ]]; then
+		# A node's own loader_version overrides the root one (26.4: Fabric API 26.4 needs Loader 0.20).
+		node_fabric=$(prop "$props" loader_version || true)
+		fabric_loaders+=("${node_fabric:-$(prop gradle.properties loader_version)} ${band/-/ to }")
+	fi
 	table+=$'\n'"| \`$(basename "$jar")\` | ${loader} | ${band/-/ to } | $(prop "$props" java_version)+ |"
 	echo "collected $jar ($band, $loader)"
 done
@@ -100,7 +106,11 @@ needs=""
 for loader in $(printf '%s\n' "${loaders[@]}" | sort -u); do
 	case "$loader" in
 		fabric)
-			needs+=$'\n'"- **Fabric:** [Fabric API](https://modrinth.com/mod/fabric-api) and Fabric Loader $(prop gradle.properties loader_version)+."
+			# The lowest Fabric Loader any jar asks for, and each Minecraft version whose jar asks for more.
+			fabric_min=$(printf '%s\n' "${fabric_loaders[@]}" | awk '{ print $1 }' | sort -V | head -n1)
+			fabric_more=$(printf '%s\n' "${fabric_loaders[@]}" | sort -V | awk -v min="$fabric_min" \
+				'$1 != min { v = $1; $1 = ""; sub(/^ /, ""); out = out (out ? ", " : "") v "+ on " $0 } END { print out }')
+			needs+=$'\n'"- **Fabric:** [Fabric API](https://modrinth.com/mod/fabric-api) and Fabric Loader ${fabric_min}+${fabric_more:+ (${fabric_more})}."
 			# Quilt runs the Fabric jar where scripts/boot-matrix.txt has proven it (its quilt rows: Minecraft, loader).
 			quilt_mc=$(awk '$2 == "quilt" { print $3 }' scripts/boot-matrix.txt | sort -uV | paste -sd, - | sed 's/,/, /g')
 			quilt_loader=$(awk '$2 == "quilt" { print $4 }' scripts/boot-matrix.txt | sort -V | head -n1)

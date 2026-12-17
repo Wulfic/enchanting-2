@@ -1082,3 +1082,72 @@ incremented (read the sources jar). The bytecode, the compiled annotation and `m
   box had ~9 GB commit headroom at idle (WSL, Plex, VS Code, other Gradle daemons). Use
   `-Pgametest_max_parallel=2 --max-workers=4` when free virtual memory is under ~15 GB.
 - "Scanned N target(s)" in a Critical injection failure is always 0 in sponge-mixin 0.17.4 (see the entry above).
+
+## 2026-12-16 — Phase 14: what Minecraft 26.4 changed under us (javap 26.4 vs 26.3)
+**Build:** Loom 1.18.4 can't set up 26.4 (`NumberFormatException: "3-mojang"` at "Failed to setup Minecraft"). Loom
+1.19.7 needs **Gradle >= 9.8.0** (wrapper 9.7.1 → 9.8.2, the 26.4 example mod's). Fabric API 26.4 requires
+`fabricloader >=0.20.0`: Loader 0.20.1 on the 26.4 nodes only.
+**Compile-visible:** `Mth.clamp` is gone (all overloads; vanilla uses `Math.clamp`). `Slot` takes a `Slot.Section`
+(armor/offhand EQUIPMENT, grindstone inputs INPUT, result RESULT). `BlocksAttacks.resolveBlockedDamage` returns
+`Optional<Float>` (empty when the reductions sum <= 0). GUI: every extract/render method lost `mouseX, mouseY,
+partialTick` (now `graphics.mouseX()/mouseY()/partialTicks()/deltaTracker()`); `blit`/`blitSprite`/`fill` take a
+`GuiPipeline` (`RenderPipelines.GUI_TEXTURED` = `GuiPipeline.TEXTURED`); `RenderPipeline` moved **back** to
+`com.mojang.blaze3d.pipeline`, `RenderPipelines` to `...renderer.pipeline`; `isHoveredOrFocused` → `isHighlighted`;
+`SimpleSoundInstance.forUI(holder, pitch)` gone (`forUI(holder)` = pitch 1); `FormattedText.visit(c, style)` →
+`visitUnbounded`; vanilla `Tab` lost `getTabTitle` (YACL 3.9.12's `TabExt` has it, and its bar takes `TabExt`s);
+Fabric API's `HudElement` takes the extractor only; `ProblemReporter.Collector.isEmpty` → `!hasAnyProblems()`.
+**Compiles, then fails at load (found only by the mixin body check):** dispensing is data now
+(`data/minecraft/dispense_behavior/*.json`); `DispenseItemBehavior` and its `$N` classes are gone — the filled-bucket
+code is `EmptyBucketDispenseBehavior.execute`, and `DispenseBehavior.consumeWithRemainder` is static and returns a
+`DispenseResult`. `Player.giveExperiencePoints` clamps through `Math.clamp(JII)I`. `EnchantmentScreen`'s offers are
+`EnchantmentOptionButton` widgets (no offer sprites in `extractBackground`, no `mouseClicked` override any more).
+**Data:** flowing fluids are gone (`Fluids` has LAVA/WATER only; `FluidTags.LAVA/WATER` deprecated but still loaded;
+`getFluidHeight` still takes only a TagKey, vanilla still reads `FluidTags.WATER`). Vanilla's frost_walker fluid
+predicate gained `"state": {"source": "true"}`. Every other kind of file we ship is byte-identical in vanilla.
+**Stonecutter:** `//? if >=26.4 || >=26.3 && !neoforge` did **not** group as `a || (b && c)`: the 26.4-neoforge node took the else branch. Parenthesize mixed `||`/`&&` (checked in the generated source per node). A brace-less `//?} else` covers **one line**; a two-line statement after it leaves its second line
+live (javac: "not a statement"). Brace it.
+**Tool:** the scratchpad mixin checker (each registered mixin's selectors and @At INVOKE/FIELD targets against the
+version's bytecode, from the node's generated sources and built mixins.json) — control on 26.3 gave 0/113; on 26.4 it
+found the two load-time breaks above that compiled clean, and on NeoForge's patched jar a third (NeoForge 26.4
+dropped its `setBlock(pos, state, 3)` patch in `LavaFluid.spreadTo`: it calls `setBlockAndUpdate` like vanilla). Worth committing as a script (TODO Phase 14).
+
+## 2026-12-16 — Phase 14 run 2: the rocket boost moved, and the mixin checker had a blind spot
+**Symptom:** verifyAll: every 26.4 GameTest server died at load on all three loaders: `FireworkRocketEntityMixin`
+`@ModifyArg` "Scanned 0 target(s)". Run 1's checker had passed it.
+**Cause:** 26.4's rocket pushes its flyer with `LivingEntity.addDeltaMovement(DDD)V` (the change, not the new velocity
+through `setDeltaMovement(Vec3)`). The checker matched the rocket's **own** `setDeltaMovement(Vec3)` call: javap prints
+a call to the declaring class without an owner (`// Method setDeltaMovement:(...)V`), and the checker took any
+unqualified line as a hit. Mixin compares owners exactly.
+**Fix:** 26.4 branch wraps `addDeltaMovement` and adds `GlideSpeed.rocketPull` (Speed's pull is additive, so it fits a
+delta as well as a velocity). `scripts/mixin_check.py` counts an unqualified line only when the @At owner is the
+method's declaring class; self-test cases "own call, other owner" / "own owner". Run against the pre-fix 26.4 sources
+it now reports exactly this one problem.
+**Also:** Loom's 1.21.11 jar paths are 261 characters; Python's `Path.exists` says False past MAX_PATH unless prefixed
+with `\\?\` (javap reads them fine).
+
+## 2026-12-17 — Phase 14 run 2: three 26.4 GameTest failures (339/341), what each was
+**Snow Walker test (all loaders):** 26.4's entity tag `immune_to_freezing` (was `freeze_immune_entity_types`) includes
+`#minecraft:undead`, so a husk never freezes; `Entity.canFreeze` is also false while on fire. The test's control mob is
+a pillager now. Snow Walker itself was fine.
+**Area Mining wall test (all loaders):** `Direction.orderedByNearest` reads `getViewYRot`, which on a LivingEntity is
+the **head** yaw; `snapTo` sets only the body's. 26.3's mock player had head yaw 0 (south, same axis as the wanted
+north) and passed by luck; 26.4's doesn't. Found with temporary per-block logging in AreaMining (removed) after two
+bytecode diffs of destroyBlock's checks came back identical. Test sets `setYHeadRot`.
+**Generator marking (NeoForge 26.4):** NeoForge's patched `LiquidBlock.onPlace` now calls
+`FluidInteractionRegistry.canInteract` instead of vanilla `shouldSpreadLiquid` (dead code there now, so
+LiquidBlockMixin's `require = 2` still passes and the mixin checker can't see it). `neighborChanged` did this on every
+NeoForge version: water arriving beside lava was never marked on NeoForge (a gap since 13C, untested). Fix:
+NeoForge listens to `BlockEvent.FluidPlaceBlockEvent` (LOWEST) like Forge; new GameTest for the neighborChanged path.
+**Lesson:** a mixin that "applies" can sit in dead code on a patched loader. Read the loader's callers of the target.
+
+## 2026-12-17 — 26.4 client GameTests die locally with VK_ERROR_DEVICE_LOST at the 1920x1080 resize (not the mod)
+**Symptom:** `:26.4:runClientGameTest` exit 1 twice, after the first screenshot: "Couldn't acquire next surface texture
+... 1920x1080 ... swapchain out of date", then `GpuDeviceLossException: VK_ERROR_DEVICE_LOST` in "GUI before blur".
+**Cause:** 26.4's default backend tries **Vulkan** first (26.3's tries OpenGL first; same option value "default"). This
+machine's display is 1536x864 logical (1920x1080 at 125%), so `resizeWindow(1920, 1080)` asks for a window larger than
+the screen; NVIDIA 617.42's Vulkan loses the device recreating the swapchain. Controls: 26.4 forced to OpenGL → exit 0,
+27 screenshots; released 26.3 forced to Vulkan → the same crash; a throwaway probe (plain world, no mod screen, resize
+only) → the same crash. CI's lavapipe Vulkan on a 1920x1080 Xvfb screen passes these resizes (26.3 since 12E).
+**Fix:** none in the mod. `-PgraphicsBackend=opengl|vulkan` (build.gradle) forces Minecraft's `--graphicsBackend` for
+client GameTests (options.txt is rewritten by the run, so the in-game option can't be preset). Locally run 26.4's client
+GameTests with `-PgraphicsBackend=opengl`; CI covers Vulkan.

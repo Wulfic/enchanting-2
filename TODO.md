@@ -39,6 +39,109 @@ answer, a blank field is not. Destructive steps are marked as such and gated thr
 
 ## Active
 
+## Phase 14 — Minecraft 26.4 as band B4 on Fabric, NeoForge and Forge (Tier 2)
+
+Owner 2026-12-16: "update to Minecraft 26.4, all mod loaders are supported minus Quilt (Fabric typically mirrors Quilt
+anyway). Pin to major versions where possible, beta pins where not. Get all the code work done first; on our 2nd run we
+will run all of our tests." Decision record: decisions.md 2026-12-16 "Phase 14".
+
+**Goal:** three new version nodes (`26.4`, `26.4-neoforge`, `26.4-forge`) and a `matrix/26.4` control node, compiling
+from the shared source, every feature present on 26.4 behind `//? if >=26.4` where vanilla moved. Run 1 = code (every
+node compiles, mixin targets checked against 26.4's jar). Run 2 = the full ladder (verifyAll, client GameTests, dev
+server, boot matrix), recorded here.
+
+**Facts checked 2026-12-16 (piston-meta, meta.fabricmc.net, Maven metadata, Modrinth API; every pom 200):**
+- Minecraft 26.4 released 2026-12-08 (26.4.1 is at rc-4: not targeted). Java 25; pack_version resource 104, data 129.
+- Fabric API 0.169.4+26.4 (newest for 26.4); its fabric.mod.json requires `fabricloader >=0.20.0`. Fabric Loader 0.20.1
+  stable. Fabric example mod 26.4: Loom 1.19-SNAPSHOT (newest stable Loom 1.19.7; we pin 1.18.4).
+- Mod Menu: only **22.0.0-rc.1 (beta)** for 26.4. YACL 3.9.12+26.4-fabric (release).
+- NeoForge: only betas for 26.4; newest **26.4.0.34-beta** (the NeoForge 26.4 MDK's pin, with ModDevGradle 2.0.150).
+- Forge: 26.4-67.0.6 (26.4-latest; no recommended build yet). The 26.4 MDK asks for ForgeGradle [7.0.17,8) (ours 7.0.40).
+
+**Approach:** copy the 26.3 node shape (one band per 26.x line, decisions.md 2026-10-15). Existing `>=26.3` gates
+already include 26.4; only what 26.4 changed gets a `>=26.4` gate. Shared plugin pins (Loom, MDG) stay unless 26.4
+refuses them — then the newest stable, recorded here.
+**Not doing:** Quilt on 26.4 (no boot-matrix row, README says Fabric only for 26.4); 26.4.1 (RC); a release or
+mod_version bump; any change to 1.21.11-26.3 behaviour; running the test ladder (run 2).
+**Blast radius:** additive (new node dirs, new rows, new `//?` branches). Shared files touched: settings.gradle,
+fabric.mod.json loader range expansion, README/wiki tables, boot-matrix. All come back from git (`f3e9e18`).
+
+- [x] 1. `settings.gradle`: nodes `26.4`, `26.4-neoforge`, `26.4-forge`; matrix line `26.4`.
+- [x] 2. `versions/26.4*/gradle.properties`, `matrix/26.4/gradle.properties` (Loader 0.20.1 per node: FAPI needs it).
+      `fabric.mod.json` `fabricloader` now `>=${loader_version}` (gradle/common.gradle), pinned by
+      `ModIdentityTest.fabricLoaderDependencyIsTheNodesLoader`.
+- [x] 3. `scripts/boot-matrix.txt`: shipped rows for fabric / neoforge / forge 26.4 (no quilt).
+- [x] 4. Compile `:26.4`, `:26.4-neoforge`, `:26.4-forge` (main, client, gametest, test): all green 2026-12-16.
+- [x] 5. Mixin targets vs 26.4 bytecode (vanilla jar for Fabric, MDG's patched jar + universal for NeoForge, the
+      mavenized Forge jar): 0 problems on 26.4 (113 / 114 / 124 injector selectors); controls on 26.3 gave 0 too.
+- [x] 6. Data formats: our 130 vanilla ids and the entity-type tag resolve on 26.4; every kind we ship has the same
+      vanilla format (only frost_walker's fluid predicate changed; we ship none). NeoForge/Forge loot-modifier codecs
+      unchanged.
+- [x] 7. README, wiki Home/Installation/Building-from-Source, CHANGELOG [Unreleased].
+- [x] 8. Run 2 (done 2026-12-17, notes below): `scripts/verify-all.sh`, `:26.4:runClientGameTest`, dev-server smoke on each 26.4 node, boot matrix.
+      Shared pins moved (every node): Loom 1.18.4 → 1.19.7, Gradle 9.7.1 → 9.8.2, so run 2 covers all 13 nodes.
+- [x] 9. `scripts/mixin_check.py` (exit 0/1/2, `--self-test` on JDK classes: 9 cases + unregistered + nothing-checked;
+      mutation-checked: INVOKE comparison off → "missing INVOKE" WRONG) and `:<node>:mixinCheck`
+      (gradle/mixin-check.gradle); CI runs the self-test. 2026-12-16: 0 problems on 1.21.11 (117 selectors), 26.3
+      (115), 26.4 (113), 26.4-neoforge (114), 26.4-forge (124).
+- [ ] 10. Release v1.3.0 (owner 2026-12-16, decisions.md): once step 8's gates and the release gate are green and
+      recorded here — client GameTests on every Fabric node, client boot check on every NeoForge/Forge node, boot-all
+      shipped, release dry run, then mod_version 1.3.0, CHANGELOG, tag.
+
+**Run 1 notes (2026-12-16).** Shared build changes forced by 26.4: Loom 1.18.4 fails "Failed to setup Minecraft"
+(`NumberFormatException "3-mojang"`) → 1.19.7 (newest stable; Fabric's 26.4 example uses 1.19); Loom 1.19.7 needs
+Gradle >= 9.8.0 → wrapper 9.8.2 (the 26.4 example mod's). MDG 2.0.148 and ForgeGradle 7.0.40 were fine.
+Code (gotchas.md 2026-12-16 "Phase 14" has the javap facts): `Slot.Section` (grindstone slot mixins,
+`TableEquipmentSlot`), `Mth.clamp` gone (`ServerPlayerMixin`, `PlayerMixin` @ModifyArg → `Math.clamp(JII)I`),
+`resolveBlockedDamage` Optional (`ShieldDeflect`), GUI extract methods lost mouse/tick args and blits take
+`GuiPipeline` (renames in gradle/common.gradle; gates in the config screen, anvil/grindstone/table mixins),
+`EnchantmentScreen` offers are buttons (hidden on our server; `mouseClicked` is an override on 26.4), dispensing is data
+(`BucketDispenseBehaviorMixin` → `EmptyBucketDispenseBehavior`), YACL 3.9.12 `TabExt`, Fabric `HudElement`,
+NeoForge `RegisterHudLayersEvent`, NeoForge `LavaFluid.spreadTo` now `setBlockAndUpdate`, `KeyEvent` repeat flag,
+`FormattedText.visitUnbounded`, `Collector.hasAnyProblems`. Left as is: `FluidTags.LAVA` deprecation warning in
+`Footing` (no key-based `getFluidHeight`; vanilla 26.4 still reads `FluidTags.WATER`).
+Run 2 must look at, beyond green: the table screen on 26.4 (vanilla offer buttons hidden, list takes clicks, new slot
+widgets with our extra equipment slots), Infinity bucket from a dispenser, Lava Walking on 26.4's single lava fluid.
+
+**Run 2 notes (2026-12-16).** verifyAll #1 (`build/verify-all-14.log`, exit 1, 10m): 1.21.11–26.3 ×10 nodes 470/470
+JUnit + 341/341 GameTests, matrix 26.1 / 26.1.1 341/341, every link check 0; all three 26.4 nodes JUnit 470/470 but no
+GameTest report: `FireworkRocketEntityMixin` found no target (26.4's rocket uses `addDeltaMovement(DDD)V`; gotchas.md
+"Phase 14 run 2"). Fixed (26.4 branch + `GlideSpeed.rocketPull`); the checker's blind spot fixed too.
+verifyAll #2 (`build/verify-all-14b.log`, exit 1): 26.4 339/341, 26.4-forge 339/341, 26.4-neoforge 338/341; the rest
+341/341. Snow Walker test (26.4 makes undead immune to freezing → pillager control), Area Mining wall test (mock
+player's head yaw; `setYHeadRot`), NeoForge generator marking (NeoForge 26.4 `onPlace` → FluidInteractionRegistry;
+`neighborChanged` already did on every NeoForge version: unmarked water-beside-lava output, a 13C gap) → NeoForge
+`FluidPlaceBlockEvent` listener + GameTest `generatorOutputIsMarkedWhenWaterArrivesBesideLava`. gotchas.md 2026-12-17.
+verifyAll #3 (`build/verify-all-14c.log`): **exit 0, "verify-all: passed"**: 470/470 JUnit + **342/342** GameTests on
+all 13 nodes, matrix 26.1 / 26.1.1 claimed 342/342, 6 link checks 0 problems.
+Mutation: NeoForge listener body off → `:26.3-neoforge:runGameTest` 342 cases, 1 failure (the new test);
+`:26.4-neoforge` 2 failures (both generator tests). Restored from a scratchpad copy (cmp identical).
+Rung 3: `NODE=<n> scripts/dev-server-smoke.sh scripts/checks/boot.txt` on 26.4, 26.4-neoforge, 26.4-forge: **exit 0 ×3**
+("dev-server-smoke: OK"; matched "Applied enchantment Knockback V", "6 is higher than the maximum level of 5",
+"Applied enchantment Vampirism I", "Reloaded ...common.json5 (FILE, 0 issue(s))").
+Rung 5, Fabric: `./gradlew :<n>:runClientGameTest` one at a time: 1.21.11, 26.1.2, 26.2, 26.3 **exit 0 ×4** (5m24s /
+3m57s / 4m41s / 4m06s, 27 screenshots each). 26.4 exit 1 ×2: VK_ERROR_DEVICE_LOST at the 1920x1080 resize (a window
+larger than this 1536x864-logical display, NVIDIA Vulkan; gotchas.md 2026-12-17). Controls: `:26.4:runClientGameTest
+-PgraphicsBackend=opengl` **exit 0** (4m06s, 27 screenshots, "Graphics backend forced to opengl"); `:26.3 ...
+-PgraphicsBackend=vulkan` same crash; throwaway probe (no mod screen, resize only, removed) same crash. 26.4 on Vulkan
+is CI's `client` job (lavapipe).
+Rung 5, NeoForge/Forge (mod_version 1.3.0 in the tree): `python scripts/client_boot_check.py --node` ×8: **exit 0**,
+PASS (7 @expect each): 26.4-neoforge 100 s, 26.4-forge 130 s, 26.1.2-neoforge 100 s, 26.2-neoforge 117 s,
+26.3-neoforge 97 s, 26.1.2-forge 108 s, 26.2-forge 135 s, 26.3-forge 102 s; each "joined world New World: 49
+enchanting2 enchantments, Knockback max level 5, server config received" ... "PASS (world New World saved, back on
+the title screen)". (A first attempt with `python -I` failed at import, before any game: the script imports its sibling.)
+Final gates on the 1.3.0 tree (2026-12-17): verifyAll #4 (`build/verify-all-14d.log`) **exit 0**, 470/470 JUnit +
+342/342 GameTests on all 13 nodes, matrix 26.1 / 26.1.1 342/342, 6 link checks 0. `:26.4:runClientGameTest
+-PgraphicsBackend=opengl` **exit 0** (218 s; table screenshots checked: vanilla offer buttons hidden, list picks with
+price tooltip, armor/offhand slots). Rung 6: `./gradlew assemble` exit 0 (13 jars `enchanting2-1.3.0+<band>-<loader>`),
+`bash scripts/boot-all.sh all` (build/boot/20261217-031215): **23/23 PASS, exit 0** (13 shipped rows incl. fabric
+26.4 / Loader 0.20.1, neoforge 26.4.0.34-beta, forge 67.0.6; Fabric 26.1/26.1.1; Forge 62.0.9/63.0.2; Quilt boot ×3;
+Quilt production GameTests 342/342 ×3). Release dry run: release.yml's awk → changes.md, `VERSION=1.3.0 ...
+scripts/release-collect.sh` **exit 0**, 26 files (13 jars + sources), notes "Fabric Loader 0.19.5+ (0.20.1+ on 26.4)"
+(the first dry run exited 1 on my own new per-node lookup under `set -e`; guarded with `|| true`).
+
+**Rollback:** `git revert <phase 14 commits>`; nothing outside the repo changes in run 1.
+
 ## Phase 13 — Quilt, NeoForge and Forge (Tier 2)
 
 Owner 2026-10-20: bring the mod to Quilt, NeoForge and Forge. Answers: NeoForge/Forge on **26.x only** (no 1.21.11);
