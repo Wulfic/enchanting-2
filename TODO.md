@@ -84,7 +84,12 @@ fabric.mod.json loader range expansion, README/wiki tables, boot-matrix. All com
       mutation-checked: INVOKE comparison off → "missing INVOKE" WRONG) and `:<node>:mixinCheck`
       (gradle/mixin-check.gradle); CI runs the self-test. 2026-12-16: 0 problems on 1.21.11 (117 selectors), 26.3
       (115), 26.4 (113), 26.4-neoforge (114), 26.4-forge (124).
-- [ ] 10. Release v1.3.0 (owner 2026-12-16, decisions.md): once step 8's gates and the release gate are green and
+- [x] 10. **Released v1.3.0 2026-12-17** (https://github.com/Wulfic/enchanting-2/releases/tag/v1.3.0): commits 7a75155
+      feat, 31f3904 build, cf44cd7 chore(release); pushed f3e9e18..cf44cd7, CI run 50011890580 **success** 14/14 jobs
+      (Client GameTests (26.4) on Vulkan/llvmpipe Mesa 26.2.4; mixin checker self-test PASS); annotated tag `v1.3.0` on
+      cf44cd7; release.yml run 50015900928 **success**: not draft/pre, 26 assets (13 jars + 13 sources). Mod pages: the
+      owner, by hand.
+      Was: Release v1.3.0 (owner 2026-12-16, decisions.md): once step 8's gates and the release gate are green and
       recorded here — client GameTests on every Fabric node, client boot check on every NeoForge/Forge node, boot-all
       shipped, release dry run, then mod_version 1.3.0, CHANGELOG, tag.
 
